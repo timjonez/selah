@@ -9,21 +9,27 @@ interface AmbientSoundModalProps {
   visible: boolean;
   activeId: SoundscapeId;
   volume: number;
+  isPlaying: boolean;
+  isLoading: boolean;
+  error: string | null;
   onSelect: (id: SoundscapeId) => void;
   onChangeVolume: (vol: number) => void;
   onClose: () => void;
 }
 
 const VOLUME_PRESETS = [
-  { label: 'Whisper', value: 0.28 },
-  { label: 'Gentle', value: 0.58 },
-  { label: 'Warm', value: 0.88 },
+  { label: 'Whisper', value: 0.35 },
+  { label: 'Gentle', value: 0.72 },
+  { label: 'Warm', value: 1.0 },
 ];
 
 export const AmbientSoundModal: React.FC<AmbientSoundModalProps> = ({
   visible,
   activeId,
   volume,
+  isPlaying,
+  isLoading,
+  error,
   onSelect,
   onChangeVolume,
   onClose,
@@ -81,16 +87,25 @@ export const AmbientSoundModal: React.FC<AmbientSoundModalProps> = ({
                     <Text style={styles.trackSub}>{track.subtitle}</Text>
                   </View>
                   {selected ? (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={18}
-                      color={COLORS.goldBright}
-                    />
+                    <View style={styles.statusGroup}>
+                      {track.id !== 'off' ? (
+                        <Text style={styles.statusTag}>
+                          {isLoading ? 'Loading…' : isPlaying ? 'Playing' : 'Ready'}
+                        </Text>
+                      ) : null}
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={18}
+                        color={COLORS.goldBright}
+                      />
+                    </View>
                   ) : null}
                 </Pressable>
               );
             })}
           </View>
+
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           {activeId !== 'off' ? (
             <View style={styles.volRow}>
@@ -206,6 +221,21 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.sans,
     fontSize: 11.5,
     color: COLORS.inkMuted,
+  },
+  statusGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  statusTag: {
+    fontFamily: FONTS.sansSemi,
+    fontSize: 10.5,
+    color: COLORS.goldBright,
+  },
+  errorText: {
+    fontFamily: FONTS.sans,
+    fontSize: 12,
+    color: '#E07A68',
   },
   volRow: {
     flexDirection: 'row',

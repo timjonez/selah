@@ -1,12 +1,23 @@
-import { useEffect, useRef } from 'react';
-import { setAudioModeAsync, useAudioPlayer, type AudioSource } from 'expo-audio';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import {
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioPlayerStatus,
+  type AudioPlayer,
+  type AudioSource,
+} from 'expo-audio';
 import type { SoundscapeId } from '../types/selah';
 
 export interface SoundscapeMeta {
   id: SoundscapeId;
   title: string;
   subtitle: string;
-  icon: 'volume-mute-outline' | 'musical-notes-outline' | 'water-outline' | 'sparkles-outline';
+  icon:
+    | 'volume-mute-outline'
+    | 'musical-notes-outline'
+    | 'water-outline'
+    | 'sparkles-outline';
 }
 
 export const SOUNDSCAPES: SoundscapeMeta[] = [
@@ -25,7 +36,7 @@ export const SOUNDSCAPES: SoundscapeMeta[] = [
   {
     id: 'waters',
     title: 'Still Waters',
-    subtitle: 'Soft filtered rain over a gentle low resonance',
+    subtitle: 'Soft filtered rain over a gentle warm resonance',
     icon: 'water-outline',
   },
   {
@@ -36,51 +47,168 @@ export const SOUNDSCAPES: SoundscapeMeta[] = [
   },
 ];
 
-const AUDIO_SOURCES: Record<Exclude<SoundscapeId, 'off'>, AudioSource> = {
+type ActiveTrackId = Exclude<SoundscapeId, 'off'>;
+
+const AUDIO_SOURCES: Record<ActiveTrackId, AudioSource> = {
   cathedral: require('../../assets/audio/cathedral_drone.wav'),
   waters: require('../../assets/audio/still_waters.wav'),
   harp: require('../../assets/audio/harp_stillness.wav'),
 };
 
-export function useAmbientSoundscape(activeId: SoundscapeId, volume: number) {
-  const player = useAudioPlayer(null);
-  const loadedIdRef = useRef<SoundscapeId>('off');
+const PLAYER_OPTIONS = {
+  // On native iOS/Android Expo Go, downloadFirst caches the bundled WAV to a local file:// URI
+  // so AVPlayer/ExoPlayer never stalls on Metro dev-server HTTP streams.
+  downloadFirst: Platform.OS !== 'web',
+  keepAudioSessionActive: true,
+  updateInterval: 500,
+};
 
+export interface AmbientPlaybackState {
+  isPlaying: boolean;
+  isLoading: boolean;
+  error: string | null;
+  selectTrack: (nextId: SoundscapeId) => void;
+}
+
+export function useAmbientSoundscape(
+  activeId: SoundscapeId,
+  volume: number,
+): AmbientPlaybackState {
+  const [error, setError] = useState<string | null>(null);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+
+  // Dedicated preloaded players per track avoid expo-audio's web `replace()` resolution bug
+  // and eliminate iOS AVPlayer source-swap race conditions.
+  const cathedralPlayer = useAudioPlayer(AUDIO_SOURCES.cathedral, PLAYER_OPTIONS);
+  const watersPlayer = useAudioPlayer(AUDIO_SOURCES.waters, PLAYER_OPTIONS);
+  const harpPlayer = useAudioPlayer(AUDIO_SOURCES.harp, PLAYER_OPTIONS);
+
+  const cathedralStatus = useAudioPlayerStatus(cathedralPlayer);
+  const watersStatus = useAudioPlayerStatus(watersPlayer);
+  const harpStatus = useAudioPlayerStatus(harpPlayer);
+
+  const players = useMemo<Record<ActiveTrackId, AudioPlayer>>(
+    () => ({
+      cathedral: cathedralPlayer,
+      waters: watersPlayer,
+      harp: harpPlayer,
+    }),
+    [cathedralPlayer, watersPlayer, harpPlayer],
+  );
+
+  const statuses = useMemo(
+    () => ({
+      cathedral: cathedralStatus,
+      waters: watersStatus,
+      harp: harpStatus,
+    }),
+    [cathedralStatus, watersStatus, harpStatus],
+  );
+
+  // Configure native audio session so ambient audio plays even when iOS/Android ringer is silent
   useEffect(() => {
     setAudioModeAsync({
-      playsInSilentMode: false,
+      playsInSilentMode: true,
       shouldPlayInBackground: false,
-      interruptionMode: 'mixWithOthers',
+      interruptionMode: 'duckOthers',
+      allowsRecording: false,
     }).catch(() => {});
   }, []);
 
+  // Keep loop & volume synced across all players
   useEffect(() => {
-    try {
-      player.loop = true;
-      player.volume = Math.max(0, Math.min(1, volume));
-    } catch {
-      // ignore if audio not initialized on platform
-    }
-  }, [player, volume]);
+    const clamped = Math.max(0, Math.min(1, volume));
+    (Object.values(players) as AudioPlayer[]).forEach((p) => {
+      try {
+        p.loop = true;
+        p.muted = false;
+        p.volume = clamped;
+      } catch {
+        // ignore uninitialized native object
+      }
+    });
+  }, [players, volume]);
 
-  useEffect(() => {
-    try {
-      if (activeId === 'off') {
-        if (player.playing) {
-          player.pause();
-        }
+  // Synchronously starts/stops playback directly inside the user's tap gesture
+  // (required for Web autoplay policy and instant native response).
+  const selectTrack = useCallback(
+    (nextId: SoundscapeId) => {
+      setError(null);
+      const clamped = Math.max(0, Math.min(1, volumeRef.current));
+
+      (Object.entries(players) as Array<[ActiveTrackId, AudioPlayer]>).forEach(
+        ([key, player]) => {
+          if (key !== nextId) {
+            try {
+              player.pause();
+            } catch {
+              // ignore
+            }
+          }
+        },
+      );
+
+      if (nextId === 'off') {
         return;
       }
 
-      if (loadedIdRef.current !== activeId) {
-        player.replace(AUDIO_SOURCES[activeId]);
-        loadedIdRef.current = activeId;
+      if (Platform.OS !== 'web') {
+        setAudioModeAsync({
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+          interruptionMode: 'duckOthers',
+          allowsRecording: false,
+        }).catch(() => {});
       }
-      player.loop = true;
-      player.volume = Math.max(0, Math.min(1, volume));
-      player.play();
-    } catch {
-      // Graceful fallback if browser autoplay blocks until next click
+
+      const target = players[nextId];
+      try {
+        target.loop = true;
+        target.muted = false;
+        target.volume = clamped;
+        target.play();
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'Unable to start ambient audio.',
+        );
+      }
+    },
+    [players],
+  );
+
+  // If the user selected a track on native while downloadFirst was still finishing,
+  // auto-start playback as soon as the player finishes loading.
+  const activeStatus = activeId === 'off' ? null : statuses[activeId];
+
+  useEffect(() => {
+    if (activeId === 'off' || !activeStatus) return;
+
+    if (activeStatus.isLoaded && !activeStatus.playing) {
+      const target = players[activeId];
+      try {
+        target.loop = true;
+        target.muted = false;
+        target.volume = Math.max(0, Math.min(1, volumeRef.current));
+        target.play();
+      } catch {
+        // handled via status or retry
+      }
     }
-  }, [activeId, player, volume]);
+  }, [activeId, activeStatus?.isLoaded, players]);
+
+  // Surface any web/native player error gently
+  useEffect(() => {
+    const statusErr = (activeStatus as { error?: string | null } | null)?.error;
+    if (statusErr) {
+      setError(statusErr);
+    }
+  }, [activeStatus]);
+
+  return {
+    isPlaying: activeId !== 'off' && Boolean(activeStatus?.playing),
+    isLoading: activeId !== 'off' && !activeStatus?.isLoaded,
+    error,
+    selectTrack,
+  };
 }

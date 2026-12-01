@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Synthesize three warm, seamless-looping contemplative ambient soundscapes
-into /home/tim/Projects/selah/assets/audio/ using pure Python (no external deps).
+Synthesize three warm, clearly audible, seamless-looping contemplative ambient
+soundscapes into assets/audio/ (44.1 kHz 16-bit PCM WAV, phone-speaker friendly).
 
 Tracks:
-  1. cathedral_drone.wav  - Warm D-major open-fifth velvet pad with slow shimmer
-  2. still_waters.wav     - Filtered pink/brown gentle rain & low harmonic warmth
-  3. harp_stillness.wav   - Soft contemplative D-pentatonic resonant overtones
+  1. cathedral_drone.wav  - Warm D-major 9th choir/organ pad with mid-range bloom
+  2. still_waters.wav     - Soft silk rainfall shimmer + warm harmonic bed
+  3. harp_stillness.wav   - Clear resonant D-pentatonic plucked harp arpeggio
 """
 
 import array
@@ -15,19 +15,21 @@ import random
 import wave
 from pathlib import Path
 
-OUT_DIR = Path("/home/tim/Projects/selah/assets/audio")
+OUT_DIR = Path(__file__).resolve().parent.parent / "assets" / "audio"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-SAMPLE_RATE = 22050
-DURATION_SEC = 16.0  # Integer cycles ensure 100% seamless zero-click loop
+SAMPLE_RATE = 44100
+DURATION_SEC = 12.0  # Integer cycles ensure 100% seamless zero-click loop
 NUM_SAMPLES = int(SAMPLE_RATE * DURATION_SEC)
 
 
 def write_wav(path: Path, samples: list[float], sample_rate: int = SAMPLE_RATE):
-    # Normalize softly to avoid harshness (~ -10 dB headroom, calm ambient feel)
     peak = max((abs(s) for s in samples), default=1.0) or 1.0
-    scale = 0.42 / peak
-    pcm = array.array("h", [max(-32767, min(32767, int(s * scale * 32767))) for s in samples])
+    # Normalize cleanly to -1.5 dBFS peak (~ -11 dBFS RMS) so mobile speakers reproduce clearly
+    scale = 0.84 / peak
+    pcm = array.array(
+        "h", [max(-32767, min(32767, int(s * scale * 32767))) for s in samples]
+    )
     with wave.open(str(path), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
@@ -42,17 +44,18 @@ def quantize_freq(hz: float, duration: float = DURATION_SEC) -> float:
 
 
 def make_cathedral_drone() -> list[float]:
-    # Warm D major 9th chord voiced spaciously across low/mid octaves
-    # D2 (73.42), A2 (110.0), D3 (146.83), F#3 (185.0), A3 (220.0), E4 (329.63)
+    # Rich D-major 9th choral/organ voicing with strong mid-range presence for phone speakers
+    # D3 (146.8), A3 (220.0), D4 (293.7), F#4 (370.0), A4 (440.0), D5 (587.3), E5 (659.3)
     partials = [
-        (73.42, 0.42, 0.125, 0.0),
-        (110.00, 0.32, 0.1875, 0.9),
-        (146.83, 0.36, 0.0625, 1.8),
-        (147.20, 0.16, 0.125, 2.7),  # subtle warm chorus detune
-        (185.00, 0.18, 0.1875, 0.5),
-        (220.00, 0.22, 0.125, 3.1),
-        (293.66, 0.11, 0.25, 1.3),
-        (329.63, 0.07, 0.1875, 4.2),
+        (146.83, 0.28, 0.167, 0.0),
+        (220.00, 0.30, 0.250, 0.9),
+        (293.66, 0.42, 0.083, 1.8),
+        (294.25, 0.20, 0.167, 2.7),  # subtle warm chorus detune
+        (369.99, 0.34, 0.250, 0.5),
+        (440.00, 0.30, 0.167, 3.1),
+        (587.33, 0.18, 0.333, 1.3),
+        (659.25, 0.11, 0.250, 4.2),
+        (880.00, 0.06, 0.167, 2.1),
     ]
     q_partials = [
         (quantize_freq(f), amp, quantize_freq(lfo), phase)
@@ -64,40 +67,47 @@ def make_cathedral_drone() -> list[float]:
         t = i / SAMPLE_RATE
         val = 0.0
         for f, amp, lfo, phase in q_partials:
-            mod = 0.72 + 0.28 * math.sin(two_pi * lfo * t + phase)
-            # Soft warm fundamental + faint 2nd harmonic
-            val += amp * mod * (math.sin(two_pi * f * t) + 0.12 * math.sin(two_pi * 2.0 * f * t))
+            mod = 0.74 + 0.26 * math.sin(two_pi * lfo * t + phase)
+            val += amp * mod * (
+                math.sin(two_pi * f * t)
+                + 0.18 * math.sin(two_pi * 2.0 * f * t)
+                + 0.05 * math.sin(two_pi * 3.0 * f * t)
+            )
         out[i] = val
     return out
 
 
 def make_still_waters() -> list[float]:
-    # Velvet soft rainfall (3-pole low-pass filtered noise) + subtle warm D2/A2 water-bed resonance
+    # Gentle silk rainfall with mid-band presence (400–2500 Hz) + soothing D3/A3/F#4 shimmer
     rng = random.Random(23)
-    # Generate extra samples for seamless overlap crossfade
-    xfade = int(SAMPLE_RATE * 2.0)
+    xfade = int(SAMPLE_RATE * 1.5)
     total = NUM_SAMPLES + xfade
     raw = [0.0] * total
     b0 = b1 = b2 = 0.0
     lp1 = lp2 = 0.0
+    hp = 0.0
+    prev_lp = 0.0
     for i in range(total):
         white = rng.uniform(-1.0, 1.0)
-        # Pink-ish filter approximation
-        b0 = 0.997 * b0 + white * 0.029
-        b1 = 0.985 * b1 + white * 0.032
-        b2 = 0.950 * b2 + white * 0.048
-        pink = b0 + b1 + b2 + white * 0.015
-        # Smooth warm low-pass (~900 Hz feel)
-        lp1 = lp1 + 0.11 * (pink - lp1)
-        lp2 = lp2 + 0.14 * (lp1 - lp2)
-        raw[i] = lp2
+        b0 = 0.996 * b0 + white * 0.032
+        b1 = 0.982 * b1 + white * 0.042
+        b2 = 0.940 * b2 + white * 0.060
+        pink = b0 + b1 + b2 + white * 0.035
+        # Smooth low-pass around ~2.2 kHz
+        lp1 = lp1 + 0.24 * (pink - lp1)
+        lp2 = lp2 + 0.28 * (lp1 - lp2)
+        # Gentle high-pass around ~240 Hz so phone speakers stay crisp without rumble
+        hp = 0.965 * (hp + lp2 - prev_lp)
+        prev_lp = lp2
+        raw[i] = hp
 
-    # Seamless equal-power loop crossfade
     out = [0.0] * NUM_SAMPLES
     two_pi = 2.0 * math.pi
-    f_d2 = quantize_freq(73.42)
-    f_a2 = quantize_freq(110.0)
-    f_sw = quantize_freq(0.125)
+    f_d3 = quantize_freq(146.83)
+    f_a3 = quantize_freq(220.00)
+    f_d4 = quantize_freq(293.66)
+    f_fs4 = quantize_freq(369.99)
+    f_sw = quantize_freq(0.167)
     for i in range(NUM_SAMPLES):
         if i < xfade:
             u = i / xfade
@@ -107,46 +117,50 @@ def make_still_waters() -> list[float]:
         else:
             rain = raw[i]
         t = i / SAMPLE_RATE
-        swell = 0.85 + 0.15 * math.sin(two_pi * f_sw * t)
-        bed = 0.09 * math.sin(two_pi * f_d2 * t) + 0.06 * math.sin(two_pi * f_a2 * t)
-        out[i] = rain * 1.15 * swell + bed
+        swell = 0.84 + 0.16 * math.sin(two_pi * f_sw * t)
+        bed = (
+            0.09 * math.sin(two_pi * f_d3 * t)
+            + 0.09 * math.sin(two_pi * f_a3 * t)
+            + 0.08 * math.sin(two_pi * f_d4 * t)
+            + 0.05 * math.sin(two_pi * f_fs4 * t)
+        )
+        out[i] = rain * 1.45 * swell + bed
     return out
 
 
 def make_harp_stillness() -> list[float]:
-    # Gentle, spacious plucked-harp D-pentatonic motif with long reverberant bloom
-    # Notes: D3, A3, B3, D4, E4, F#4, A4
+    # Luminous D-pentatonic contemplative harp arpeggio in phone-friendly D4–A5 register
     notes = [
-        (0.0, 146.83, 0.38),
-        (1.6, 220.00, 0.30),
-        (3.2, 293.66, 0.28),
-        (5.2, 369.99, 0.22),
-        (7.4, 329.63, 0.24),
-        (9.2, 220.00, 0.28),
-        (11.0, 246.94, 0.24),
-        (13.2, 293.66, 0.26),
+        (0.0, 293.66, 0.44),   # D4
+        (1.2, 440.00, 0.36),   # A4
+        (2.4, 587.33, 0.34),   # D5
+        (3.8, 739.99, 0.28),   # F#5
+        (5.4, 659.25, 0.30),   # E5
+        (6.8, 440.00, 0.34),   # A4
+        (8.2, 493.88, 0.30),   # B4
+        (9.6, 587.33, 0.32),   # D5
+        (10.8, 369.99, 0.34),  # F#4
     ]
     out = [0.0] * NUM_SAMPLES
     two_pi = 2.0 * math.pi
-    f_pad1 = quantize_freq(73.42)
-    f_pad2 = quantize_freq(146.83)
+    f_pad1 = quantize_freq(220.00)
+    f_pad2 = quantize_freq(293.66)
 
     for i in range(NUM_SAMPLES):
         t = i / SAMPLE_RATE
-        # Subtle warm bed beneath plucked notes
-        val = 0.16 * math.sin(two_pi * f_pad1 * t) + 0.12 * math.sin(two_pi * f_pad2 * t)
+        val = 0.14 * math.sin(two_pi * f_pad1 * t) + 0.12 * math.sin(two_pi * f_pad2 * t)
         for start, freq, amp in notes:
-            # Wrap-around distance so note tails carry smoothly across the 16s loop boundary!
             dt = (t - start) % DURATION_SEC
-            if dt < 6.5:
-                attack = min(1.0, dt / 0.06)
-                decay = math.exp(-dt * 0.62)
+            if dt < 5.5:
+                attack = min(1.0, dt / 0.025)
+                decay = math.exp(-dt * 0.72)
                 env = attack * decay
-                # Soft harp tone: warm fundamental + faint decaying 2nd & 3rd harmonics
+                # Natural harp harmonic spectrum
                 tone = (
                     math.sin(two_pi * freq * dt)
-                    + 0.22 * math.exp(-dt * 1.4) * math.sin(two_pi * 2.0 * freq * dt)
-                    + 0.06 * math.exp(-dt * 2.5) * math.sin(two_pi * 3.0 * freq * dt)
+                    + 0.35 * math.exp(-dt * 1.5) * math.sin(two_pi * 2.0 * freq * dt)
+                    + 0.14 * math.exp(-dt * 2.6) * math.sin(two_pi * 3.0 * freq * dt)
+                    + 0.05 * math.exp(-dt * 4.0) * math.sin(two_pi * 4.0 * freq * dt)
                 )
                 val += amp * env * tone
         out[i] = val

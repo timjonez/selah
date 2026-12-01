@@ -80,7 +80,7 @@ function SelahShell() {
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [discoveredArt, setDiscoveredArt] = useState<ArtPlateCardData[]>([]);
   const [soundscape, setSoundscape] = useState<SoundscapeId>('off');
-  const [soundVolume, setSoundVolume] = useState<number>(0.58);
+  const [soundVolume, setSoundVolume] = useState<number>(0.72);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
 
   // Modals & Overlays
@@ -107,8 +107,8 @@ function SelahShell() {
     toastTimerRef.current = setTimeout(() => setToastMsg(null), 2400);
   }, []);
 
-  // Audio hook (always starts muted = 'off')
-  useAmbientSoundscape(soundscape, soundVolume);
+  // Audio controller (always starts muted = 'off'; starts synchronously on user tap)
+  const audio = useAmbientSoundscape(soundscape, soundVolume);
 
   // Hydrate persisted user preferences on launch
   useEffect(() => {
@@ -541,8 +541,12 @@ function SelahShell() {
         visible={soundOpen}
         activeId={soundscape}
         volume={soundVolume}
+        isPlaying={audio.isPlaying}
+        isLoading={audio.isLoading}
+        error={audio.error}
         onSelect={(id) => {
           setSoundscape(id);
+          audio.selectTrack(id);
           showToast(id === 'off' ? 'Soundscape muted' : 'Ambient soundscape active');
         }}
         onChangeVolume={setSoundVolume}
