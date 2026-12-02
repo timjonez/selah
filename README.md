@@ -29,6 +29,20 @@ npm start
 - **Phone (iOS or Android)**: Scan the QR code with **Expo Go**.
 - **Web Preview**: `npm run web`
 
+## Building a Standalone Android APK
+
+With JDK 17 (`~/.local/jdks/jdk-17`) and Android SDK (`~/Android/Sdk`) installed:
+
+```bash
+cd /home/tim/Projects/selah
+npx expo prebuild --platform android
+cd android
+JAVA_HOME=$HOME/.local/jdks/jdk-17 ANDROID_HOME=$HOME/Android/Sdk \
+  ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+```
+
+The installable release APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
+
 ## Regenerating Offline Datasets & Assets
 
 ```bash
