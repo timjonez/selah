@@ -15,11 +15,13 @@ import type { MoodFilter } from '../types/selah';
 interface MoodTunerModalProps {
   visible: boolean;
   activeMood: MoodFilter;
+  totalFeedCount: number;
   discoveredCount: number;
   discoverLoading: boolean;
   discoverError: string | null;
   discoverStatus: string | null;
   onSelectMood: (mood: MoodFilter) => void;
+  onShuffleFeed: () => void;
   onDiscoverMetArt: () => void;
   onClose: () => void;
 }
@@ -27,11 +29,13 @@ interface MoodTunerModalProps {
 export const MoodTunerModal: React.FC<MoodTunerModalProps> = ({
   visible,
   activeMood,
+  totalFeedCount,
   discoveredCount,
   discoverLoading,
   discoverError,
   discoverStatus,
   onSelectMood,
+  onShuffleFeed,
   onDiscoverMetArt,
   onClose,
 }) => {
@@ -97,14 +101,29 @@ export const MoodTunerModal: React.FC<MoodTunerModalProps> = ({
               })}
             </View>
 
-            {/* Online Fine Art Expansion (Met Museum Open Access API) */}
+            {/* Shuffle + Online Fine Art Expansion */}
+            <Pressable
+              onPress={() => {
+                onShuffleFeed();
+                onClose();
+              }}
+              style={styles.shuffleBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Shuffle feed order for a fresh session"
+            >
+              <Ionicons name="shuffle-outline" size={16} color={COLORS.goldBright} />
+              <Text style={styles.shuffleBtnText}>
+                Shuffle {totalFeedCount} Cards for a Fresh Session
+              </Text>
+            </Pressable>
+
             <View style={styles.metBox}>
               <View style={styles.metHeader}>
                 <Ionicons name="color-palette-outline" size={18} color={COLORS.goldBright} />
                 <View style={styles.metHeaderText}>
                   <Text style={styles.metTitle}>Expand Sacred Art Gallery</Text>
                   <Text style={styles.metSub}>
-                    22 bundled plates offline · {discoveredCount} discovered from The Met Open Access
+                    40 bundled masterpieces offline · {discoveredCount} discovered live from The Met · endless stream enabled
                   </Text>
                 </View>
               </View>
@@ -220,6 +239,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.inkMuted,
     paddingLeft: 16,
+  },
+  shuffleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.goldTint,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+  },
+  shuffleBtnText: {
+    fontFamily: FONTS.sansSemi,
+    fontSize: 12.5,
+    color: COLORS.goldBright,
   },
   metBox: {
     backgroundColor: 'rgba(15, 13, 11, 0.72)',

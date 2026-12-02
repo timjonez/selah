@@ -27,12 +27,14 @@ interface GoDeeperSheetProps {
   visible: boolean;
   initialRef: VerseRef | null;
   onClose: () => void;
+  onExploreConstellation?: (ref: VerseRef) => void;
 }
 
 export const GoDeeperSheet: React.FC<GoDeeperSheetProps> = ({
   visible,
   initialRef,
   onClose,
+  onExploreConstellation,
 }) => {
   const [activeRef, setActiveRef] = useState<VerseRef>(
     initialRef ?? { book: 19, chapter: 23, verse: 1 },
@@ -58,8 +60,10 @@ export const GoDeeperSheet: React.FC<GoDeeperSheetProps> = ({
     () => getVerseStudy(activeRef.book, activeRef.chapter, activeRef.verse),
     [activeRef.book, activeRef.chapter, activeRef.verse],
   );
+  const studyXrefs = study?.xrefs ?? [];
+  const studyWords = study?.words ?? [];
 
-  const activeWordSpan = study?.words[selectedWordIdx];
+  const activeWordSpan = studyWords[selectedWordIdx];
   const activeStrongs = activeWordSpan ? getStrongsEntry(activeWordSpan.c) : null;
 
   const canPrevChapter = activeRef.chapter > 1;
@@ -116,12 +120,12 @@ export const GoDeeperSheet: React.FC<GoDeeperSheetProps> = ({
               { id: 'chapter', label: 'Chapter', icon: 'book-outline' },
               {
                 id: 'xrefs',
-                label: `Cross-Refs${study?.xrefs.length ? ` (${study.xrefs.length})` : ''}`,
+                label: `Cross-Refs${studyXrefs.length ? ` (${studyXrefs.length})` : ''}`,
                 icon: 'git-network-outline',
               },
               {
                 id: 'words',
-                label: `Word Study${study?.words.length ? ` (${study.words.length})` : ''}`,
+                label: `Word Study${studyWords.length ? ` (${studyWords.length})` : ''}`,
                 icon: 'language-outline',
               },
             ] as const
@@ -239,12 +243,28 @@ export const GoDeeperSheet: React.FC<GoDeeperSheetProps> = ({
               />
             </View>
 
-            {study && study.xrefs.length > 0 ? (
+            {studyXrefs.length > 0 ? (
               <View style={styles.listGap}>
-                <Text style={styles.sectionKicker}>
-                  TREASURY OF SCRIPTURE KNOWLEDGE · {study.xrefs.length} CONNECTED PASSAGES
-                </Text>
-                {study.xrefs.map(([xb, xc, xv]) => {
+                <View style={styles.xrefHeaderRow}>
+                  <Text style={styles.sectionKicker}>
+                    TREASURY OF SCRIPTURE KNOWLEDGE · {studyXrefs.length} LINKS
+                  </Text>
+                  {onExploreConstellation ? (
+                    <Pressable
+                      onPress={() => {
+                        onExploreConstellation(activeRef);
+                        onClose();
+                      }}
+                      style={styles.constLaunchBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel="Open verse as interactive branching constellation"
+                    >
+                      <Ionicons name="sparkles-outline" size={12} color={COLORS.bg} />
+                      <Text style={styles.constLaunchText}>Open Constellation</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+                {studyXrefs.map(([xb, xc, xv]) => {
                   const targetBook = getBookMeta(xb);
                   const refStr = formatVerseRef(xb, xc, xv);
                   const text = getVersePlainText(xb, xc, xv);
@@ -320,13 +340,13 @@ export const GoDeeperSheet: React.FC<GoDeeperSheetProps> = ({
               />
             </View>
 
-            {study && study.words.length > 0 ? (
+            {studyWords.length > 0 ? (
               <View style={styles.listGap}>
                 <Text style={styles.sectionKicker}>
                   TAP ANY WORD TO INSPECT ORIGINAL {bookMeta.testament === 'OT' ? 'HEBREW' : 'GREEK'}
                 </Text>
                 <View style={styles.wordChipsWrap}>
-                  {study.words.map((span, idx) => {
+                  {studyWords.map((span, idx) => {
                     const active = idx === selectedWordIdx;
                     return (
                       <Pressable
@@ -615,6 +635,27 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1.3,
     color: COLORS.inkMuted,
+  },
+  xrefHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  constLaunchBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.gold,
+  },
+  constLaunchText: {
+    fontFamily: FONTS.sansSemi,
+    fontSize: 11,
+    color: COLORS.bg,
   },
   xrefItem: {
     backgroundColor: COLORS.bgElevated,

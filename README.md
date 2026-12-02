@@ -4,17 +4,17 @@ A calm, anti-doomscroll mobile app (React Native + Expo) pairing **classical sac
 
 ## Features
 
-- **Full-Screen Vertical Snap Feed**
-  - Curated stream interleaving **Sacred Art Plates**, **Cross-Reference Constellations**, **Hebrew/Greek Word Spotlights**, **Poetic & Chiastic Structures**, and **Canonical Timelines**.
-- **22 Bundled Classical Sacred Masterpieces + Met Museum Discovery**
-  - Includes public-domain paintings, wood engravings, and illuminated manuscripts (Rembrandt, Gustave Doré, Caravaggio, Vermeer, Fra Angelico, William Blake, James Tissot, El Greco, Rubens, Book of Kells, Lindisfarne Gospels) bundled offline in `assets/art/`.
-  - Expand anytime with live public-domain works from **The Metropolitan Museum of Art Open Access API** cached via `expo-image`.
-- **Interactive Scripture Visualizations (Powered by Real Offline Data)**
-  - **Cross-Reference Constellations**: 18 interactive star-maps & 66-book canonical arc ribbons built from **Treasury of Scripture Knowledge** cross-references. Tap any glowing star to inspect the connected KJV verse and jump to its chapter.
-  - **Hebrew & Greek Word Spotlights**: 18 deep-dive cards with monumental Unicode script, real 66-book frequency sparklines, highlighted anchor verses, and **Strong's / BDB / Thayer** lexicon entries.
-  - **Poetic & Chiastic Architectures**: Interactive mirrored diagrams (Psalm 23, Genesis 1, John 1, Philippians 2, Psalm 121, Beatitudes, etc.) with glowing symmetry arcs.
-  - **Canonical Threads & Timelines**: Step through biblical motifs across eras along an interactive golden thread.
-- **Go Deeper Reader**: Full 66-book offline KJV chapter reader (all 31,102 verses), TSK cross-reference jumper, and word-by-word Hebrew/Greek interlinear study.
+- **512+ Bundled Offline Cards + Endless Stream**
+  - Curated vertical snap feed interleaving **40 Sacred Art Plates**, **240 Cross-Reference Constellations**, **200 Hebrew/Greek Word Spotlights**, **18 Poetic & Chiastic Structures**, and **14 Canonical Timelines** — plus endless procedural constellations mined from all **30,972 TSK-connected verses** and live **Met Museum Open Access** expansion as you scroll.
+- **40 Bundled Classical Sacred Masterpieces + Met Museum Discovery**
+  - Includes public-domain paintings, wood engravings, and illuminated manuscripts (Michelangelo, Rembrandt, Gustave Doré, Caravaggio, Raphael, Botticelli, Dürer, Vermeer, Fra Angelico, William Blake, James Tissot, El Greco, Rubens, van Gogh, Friedrich, Book of Kells, Lindisfarne Gospels, Limbourg Brothers) bundled offline in `assets/art/`.
+  - Expand anytime (or automatically near the end of the feed) with live public-domain works from **The Metropolitan Museum of Art Open Access API** cached via `expo-image`.
+- **Interactive Scripture Visualizations (Powered by Full-Bible Offline Data)**
+  - **Multi-Layer Branching Cross-Reference Constellations**: 240 constellations backed by the full 31,102-verse **Treasury of Scripture Knowledge** graph ([xrefGraph.json](src/data/xrefGraph.json)). Tap any Layer-1 star to bloom **Layer-2 sub-branches** right on the chart, then tap **Branch** to re-center and dive across **unlimited layers** with a clickable breadcrumb trail back to root.
+  - **Hebrew & Greek Word Spotlights**: 200 original-language cards with monumental Unicode script, real 66-book frequency sparklines, highlighted anchor verses, and **Strong's / BDB / Thayer** lexicon entries.
+  - **Poetic & Chiastic Architectures**: 18 interactive mirrored diagrams (Psalm 1, 19, 23, 91, 103, 121, 139, Genesis 1, Isaiah 6 & 40, Beatitudes, Lord's Prayer, John 1, Romans 8, 1 Cor 13, Philippians 2, Canon Bookends) with glowing symmetry arcs.
+  - **Canonical Threads & Timelines**: 14 interactive golden-thread journeys tracing motifs across biblical eras.
+- **Go Deeper Reader**: Full 66-book offline KJV chapter reader (all 31,102 verses), real TSK cross-references on **every connected verse in the Bible** with one-tap *"Open Constellation"*, and word-by-word Hebrew/Greek interlinear study.
 - **Mood & Theme Tuner**: Steer the feed by *Curated Mix*, *Wonder*, *Peace*, *Lament*, *Wisdom*, *Parables*, *Creation*, or *Prophetic Imagery*.
 - **Saved Gallery & Poster Studio**: Bookmark cards to your print room and export clean **Obsidian Gallery** or **Illuminated Parchment** posters to Photos / Share Sheet (or PNG download on Web).
 - **Optional Ambient Soundscape (Muted by Default)**: Three seamless offline soundscapes (*Cathedral Drone*, *Still Waters*, *Harp Stillness*).

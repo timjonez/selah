@@ -75,6 +75,20 @@ export interface ConstellationNode {
   bookDistance: number;
 }
 
+export interface ConstellationSeed {
+  id: string;
+  type: 'constellation';
+  book: number;
+  chapter: number;
+  verse: number;
+  title: string;
+  subtitle: string;
+  insight: string;
+  moods: MoodTag[];
+  totalXrefs: number;
+  bookRibbon: Array<{ bookId: number; count: number }>;
+}
+
 export interface ConstellationCardData {
   id: string;
   type: 'constellation';
@@ -88,6 +102,7 @@ export interface ConstellationCardData {
     verse: number;
     ref: string;
     bookName: string;
+    abbrev: string;
     testament: 'OT' | 'NT';
     division: string;
     divisionColor: string;
@@ -209,7 +224,7 @@ export interface VerseWordSpan {
 
 export interface VerseStudyRecord {
   words: VerseWordSpan[];
-  xrefs: Array<[number, number, number]>;
+  xrefs?: Array<[number, number, number]>;
 }
 
 export interface VerseStudyPayload {

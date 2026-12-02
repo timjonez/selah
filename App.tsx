@@ -40,7 +40,9 @@ import type {
 } from './src/types/selah';
 import {
   buildCuratedFeed,
+  createProceduralConstellationForVerse,
   findContentCardById,
+  generateEndlessConstellationBatch,
   getCardPrimaryRef,
 } from './src/data/bibleStore';
 import {
@@ -75,11 +77,14 @@ function SelahShell() {
   const cardHeight = Math.max(560, winHeight);
 
   const [mood, setMood] = useState<MoodFilter>('All');
+  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [discoveredArt, setDiscoveredArt] = useState<ArtPlateCardData[]>([]);
+  const [endlessCards, setEndlessCards] = useState<FeedCardData[]>([]);
   const [soundscape, setSoundscape] = useState<SoundscapeId>('off');
   const [soundVolume, setSoundVolume] = useState<number>(0.72);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
+  const extendingRef = useRef(false);
 
   // Modals & Overlays
   const [deeperRef, setDeeperRef] = useState<VerseRef | null>(null);
@@ -125,21 +130,29 @@ function SelahShell() {
     };
   }, []);
 
-  const feed = useMemo(
-    () => buildCuratedFeed(mood, discoveredArt),
-    [mood, discoveredArt],
+  const baseFeed = useMemo(
+    () => buildCuratedFeed(mood, discoveredArt, shuffleSeed),
+    [mood, discoveredArt, shuffleSeed],
   );
+
+  const feed = useMemo(() => {
+    if (endlessCards.length === 0) return baseFeed;
+    const seen = new Set(baseFeed.map((c) => c.id));
+    const extras = endlessCards.filter((c) => !seen.has(c.id));
+    return [...baseFeed, ...extras];
+  }, [baseFeed, endlessCards]);
 
   const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
 
   const savedCards = useMemo(() => {
     const out: ContentCardData[] = [];
+    const extraPool: ContentCardData[] = [...discoveredArt, ...endlessCards];
     for (const id of savedIds) {
-      const found = findContentCardById(id, discoveredArt);
+      const found = findContentCardById(id, extraPool);
       if (found) out.push(found);
     }
     return out;
-  }, [savedIds, discoveredArt]);
+  }, [savedIds, discoveredArt, endlessCards]);
 
   const scrollToIndexSafe = useCallback(
     (idx: number) => {
@@ -208,11 +221,79 @@ function SelahShell() {
   const handleSelectMood = useCallback((nextMood: MoodFilter) => {
     setMood(nextMood);
     saveMoodPreference(nextMood);
+    setEndlessCards([]);
     setCurrentIndex(0);
     setDiscoverStatus(null);
     setDiscoverError(null);
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, []);
+
+  const handleShuffleFeed = useCallback(() => {
+    const nextSeed = Date.now() % 1000000;
+    setShuffleSeed(nextSeed);
+    setEndlessCards([]);
+    setCurrentIndex(0);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    showToast('Shuffled feed order');
+  }, [showToast]);
+
+  // Seamlessly extends the feed when the user scrolls near the bottom (truly endless!)
+  const handleEndReached = useCallback(() => {
+    if (extendingRef.current) return;
+    extendingRef.current = true;
+    const existing = new Set(feed.map((c) => c.id));
+    const batch = generateEndlessConstellationBatch(
+      existing,
+      mood,
+      18,
+      Date.now() + feed.length * 37,
+    );
+    if (batch.length > 0) {
+      setEndlessCards((prev) => [...prev, ...batch]);
+    }
+    // Opportunistically weave in 3 fresh Met Museum artworks if online (silent on offline)
+    const metExisting = new Set(discoveredArt.map((a) => a.id));
+    discoverMetMuseumArt(mood, metExisting)
+      .then((newPlates) => {
+        if (newPlates.length > 0) {
+          setEndlessCards((prev) => [...prev, ...newPlates]);
+          setDiscoveredArt((prev) => {
+            const merged = [...newPlates, ...prev];
+            saveDiscoveredArt(merged);
+            return merged;
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        extendingRef.current = false;
+      });
+  }, [discoveredArt, feed, mood]);
+
+  const handleExploreVerseAsConstellation = useCallback(
+    (ref: VerseRef) => {
+      const liveCard = createProceduralConstellationForVerse(
+        ref.book,
+        ref.chapter,
+        ref.verse,
+        mood === 'All' ? ['Wonder', 'Wisdom'] : [mood, 'Wonder'],
+      );
+      setEndlessCards((prev) => [
+        liveCard,
+        ...prev.filter((c) => c.id !== liveCard.id),
+      ]);
+      const targetIdx = baseFeed.length;
+      setTimeout(() => {
+        setCurrentIndex(targetIdx);
+        listRef.current?.scrollToOffset({
+          offset: targetIdx * cardHeight,
+          animated: true,
+        });
+      }, 80);
+      showToast(`Opened ${liveCard.anchor.ref} constellation`);
+    },
+    [baseFeed.length, cardHeight, mood, showToast],
+  );
 
   const handleDiscoverMetArt = useCallback(async () => {
     setDiscoverLoading(true);
@@ -419,6 +500,8 @@ function SelahShell() {
           })}
           onMomentumScrollEnd={handleScrollEnd}
           onScrollEndDrag={handleScrollEnd}
+          onEndReached={handleEndReached}
+          onEndReachedThreshold={2}
           windowSize={5}
           maxToRenderPerBatch={3}
           initialNumToRender={2}
@@ -472,16 +555,19 @@ function SelahShell() {
         visible={deeperRef !== null}
         initialRef={deeperRef}
         onClose={() => setDeeperRef(null)}
+        onExploreConstellation={handleExploreVerseAsConstellation}
       />
 
       <MoodTunerModal
         visible={moodOpen}
         activeMood={mood}
+        totalFeedCount={feed.length}
         discoveredCount={discoveredArt.length}
         discoverLoading={discoverLoading}
         discoverError={discoverError}
         discoverStatus={discoverStatus}
         onSelectMood={handleSelectMood}
+        onShuffleFeed={handleShuffleFeed}
         onDiscoverMetArt={handleDiscoverMetArt}
         onClose={() => setMoodOpen(false)}
       />
