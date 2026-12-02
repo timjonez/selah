@@ -2,6 +2,41 @@
 
 A calm, anti-doomscroll mobile app (React Native + Expo) pairing **classical sacred fine art**, **interactive Scripture visualizations**, and the complete offline **King James Version (KJV)** with real cross-references and Hebrew/Greek word studies.
 
+> **Android APK**: Grab the standalone release APK from [GitHub Releases](https://github.com/timjonez/selah/releases/latest).
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/01-art-plate.png" alt="Sacred Art Plate — Gustave Doré, The Creation of Light" width="240" /><br />
+      <sub><strong>Sacred Art Plate</strong><br />40 bundled masterpieces + Met Open Access</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/02-constellation.png" alt="Multi-Layer Branching Cross-Reference Constellation" width="240" /><br />
+      <sub><strong>Branching Constellation</strong><br />Layer-2 bloom + unlimited TSK diving</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/03-word-spotlight.png" alt="Hebrew Word Spotlight — Selah (H5542)" width="240" /><br />
+      <sub><strong>Hebrew &amp; Greek Spotlight</strong><br />66-book sparkline + BDB/Thayer lexicon</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/04-poetic-structure.png" alt="Chiastic Architecture — Psalm 23" width="240" /><br />
+      <sub><strong>Poetic &amp; Chiastic Structure</strong><br />Interactive symmetry arcs &amp; center pivot</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/05-word-study.png" alt="Go Deeper — Interlinear Hebrew Word Study" width="240" /><br />
+      <sub><strong>Go Deeper Word Study</strong><br />Offline KJV chapters, xrefs &amp; Strong's</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/06-poster-studio.png" alt="Poster Studio — Export Museum Plate" width="240" /><br />
+      <sub><strong>Poster Studio</strong><br />Obsidian &amp; Parchment PNG export</sub>
+    </td>
+  </tr>
+</table>
+
 ## Features
 
 - **512+ Bundled Offline Cards + Endless Stream**
