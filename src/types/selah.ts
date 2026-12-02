@@ -20,8 +20,7 @@ export type CardType =
   | 'constellation'
   | 'word'
   | 'structure'
-  | 'timeline'
-  | 'selah';
+  | 'timeline';
 
 export interface VerseRef {
   book: number; // 1..66
@@ -182,26 +181,14 @@ export interface TimelineCardData {
   waypoints: TimelineWaypoint[];
 }
 
-export interface SelahPauseCardData {
-  id: string;
-  type: 'selah';
-  arcIndex: number;
-  cardsInArc: number;
-  prompt: string;
-  blessing: string;
-  blessingRef: string;
-  moodLabel: string;
-}
-
 export type FeedCardData =
   | ArtPlateCardData
   | ConstellationCardData
   | WordSpotlightCardData
   | StructureCardData
-  | TimelineCardData
-  | SelahPauseCardData;
+  | TimelineCardData;
 
-export type ContentCardData = Exclude<FeedCardData, SelahPauseCardData>;
+export type ContentCardData = FeedCardData;
 
 export interface StrongsEntry {
   code: string;

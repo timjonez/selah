@@ -13,7 +13,6 @@ import type {
   ContentCardData,
   FeedCardData,
   MoodFilter,
-  SelahPauseCardData,
   StrongsEntry,
   StructureCardData,
   TimelineCardData,
@@ -163,38 +162,6 @@ export function findContentCardById(
   return getAllBundledContentCards(extraArt).find((c) => c.id === id);
 }
 
-const SELAH_PROMPTS: Array<{
-  prompt: string;
-  book: number;
-  chapter: number;
-  verse: number;
-}> = [
-  {
-    prompt: 'Notice one phrase or image from the last six cards that quietly stayed with you.',
-    book: 19, chapter: 46, verse: 10,
-  },
-  {
-    prompt: 'Unclench your jaw and drop your shoulders. Let the breath settle before scrolling on.',
-    book: 4, chapter: 6, verse: 24,
-  },
-  {
-    prompt: 'Unlike a social feed, nothing here is rushing you. You are free to close the app right here.',
-    book: 19, chapter: 23, verse: 2,
-  },
-  {
-    prompt: 'Carry a single word from this arc into the next hour of your day.',
-    book: 23, chapter: 30, verse: 15,
-  },
-  {
-    prompt: 'Take three unhurried breaths. Let gratitude name one quiet gift in front of you.',
-    book: 19, chapter: 62, verse: 5,
-  },
-  {
-    prompt: 'Pause in the silence between verses — that is where Selah lives.',
-    book: 40, chapter: 11, verse: 28,
-  },
-];
-
 function matchesMood(card: ContentCardData, mood: MoodFilter): boolean {
   if (mood === 'All') return true;
   return card.moods.includes(mood);
@@ -202,8 +169,7 @@ function matchesMood(card: ContentCardData, mood: MoodFilter): boolean {
 
 /**
  * Weaves classical art plates, TSK constellations, Hebrew/Greek word spotlights,
- * poetic structures, and sacred timelines into calm 6-card mini-arcs separated by
- * Selah Pause cards.
+ * poetic structures, and sacred timelines into a varied vertical feed.
  */
 export function buildCuratedFeed(
   mood: MoodFilter,
@@ -223,7 +189,7 @@ export function buildCuratedFeed(
     if (timePool[i]) diagramPool.push(timePool[i]);
   }
 
-  // Arc pattern: Art -> Constellation -> Word -> Art -> Structure/Timeline -> Art
+  // Feed rhythm: Art -> Constellation -> Word -> Art -> Structure/Timeline -> Art
   const pools: Record<string, ContentCardData[]> = {
     art: [...artPool],
     const: [...constPool],
@@ -270,34 +236,5 @@ export function buildCuratedFeed(
     }
   }
 
-  // Insert calm Selah Pause Cards every 6 cards (or after 4+ cards for smaller filtered moods)
-  const arcSize = ordered.length <= 8 ? Math.max(4, ordered.length) : 6;
-  const feed: FeedCardData[] = [];
-  let arcIndex = 1;
-  let cardsSincePause = 0;
-
-  for (let i = 0; i < ordered.length; i++) {
-    feed.push(ordered[i]);
-    cardsSincePause++;
-
-    const isEnd = i === ordered.length - 1;
-    if (cardsSincePause >= arcSize || (isEnd && cardsSincePause >= 3)) {
-      const p = SELAH_PROMPTS[(arcIndex - 1) % SELAH_PROMPTS.length];
-      const pauseCard: SelahPauseCardData = {
-        id: `selah-pause-${mood}-${arcIndex}`,
-        type: 'selah',
-        arcIndex,
-        cardsInArc: cardsSincePause,
-        prompt: p.prompt,
-        blessing: getVersePlainText(p.book, p.chapter, p.verse),
-        blessingRef: formatVerseRef(p.book, p.chapter, p.verse),
-        moodLabel: mood === 'All' ? 'Curated Mix' : mood,
-      };
-      feed.push(pauseCard);
-      arcIndex++;
-      cardsSincePause = 0;
-    }
-  }
-
-  return feed;
+  return ordered;
 }

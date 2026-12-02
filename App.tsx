@@ -28,9 +28,8 @@ import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 
-import { COLORS, FONTS, RADIUS, SPACING } from './src/theme/tokens';
+import { COLORS, FONTS, RADIUS } from './src/theme/tokens';
 import type {
   ArtPlateCardData,
   ContentCardData,
@@ -61,7 +60,6 @@ import { ConstellationCard } from './src/components/cards/ConstellationCard';
 import { WordSpotlightCard } from './src/components/cards/WordSpotlightCard';
 import { StructureCard } from './src/components/cards/StructureCard';
 import { TimelineCard } from './src/components/cards/TimelineCard';
-import { SelahPauseCard } from './src/components/cards/SelahPauseCard';
 import { GoDeeperSheet } from './src/components/GoDeeperSheet';
 import { MoodTunerModal } from './src/components/MoodTunerModal';
 import { SavedGalleryModal } from './src/components/SavedGalleryModal';
@@ -89,7 +87,6 @@ function SelahShell() {
   const [soundOpen, setSoundOpen] = useState(false);
   const [savedOpen, setSavedOpen] = useState(false);
   const [exportCard, setExportCard] = useState<ContentCardData | null>(null);
-  const [resting, setResting] = useState(false);
 
   // Online Met Museum Discovery states
   const [discoverLoading, setDiscoverLoading] = useState(false);
@@ -160,7 +157,7 @@ function SelahShell() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (deeperRef || moodOpen || soundOpen || savedOpen || exportCard || resting) {
+      if (deeperRef || moodOpen || soundOpen || savedOpen || exportCard) {
         return;
       }
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
@@ -178,7 +175,6 @@ function SelahShell() {
     deeperRef,
     exportCard,
     moodOpen,
-    resting,
     savedOpen,
     scrollToIndexSafe,
     soundOpen,
@@ -284,22 +280,7 @@ function SelahShell() {
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: FeedCardData; index: number }) => {
-      if (item.type === 'selah') {
-        const hasMore = index < feed.length - 1;
-        return (
-          <SelahPauseCard
-            card={item}
-            height={cardHeight}
-            topInset={insets.top}
-            bottomInset={insets.bottom}
-            hasMoreCards={hasMore}
-            onContinue={() => scrollToIndexSafe(hasMore ? index + 1 : 0)}
-            onRestNow={() => setResting(true)}
-          />
-        );
-      }
-
+    ({ item }: { item: FeedCardData }) => {
       const openDeeper = (overrideRef?: VerseRef) => {
         if (overrideRef) {
           setDeeperRef(overrideRef);
@@ -386,13 +367,11 @@ function SelahShell() {
     },
     [
       cardHeight,
-      feed.length,
       frameWidth,
       handleToggleSave,
       insets.bottom,
       insets.top,
       savedSet,
-      scrollToIndexSafe,
     ],
   );
 
@@ -446,7 +425,7 @@ function SelahShell() {
         />
 
         {/* Subtle desktop/web prev-next scroll nudges (never cluttering phone touch UX) */}
-        {isWideDesktop && !resting ? (
+        {isWideDesktop ? (
           <View style={styles.desktopNavRail}>
             <Pressable
               onPress={() => scrollToIndexSafe(currentIndex - 1)}
@@ -484,36 +463,6 @@ function SelahShell() {
             <View style={styles.toastPill}>
               <Text style={styles.toastText}>{toastMsg}</Text>
             </View>
-          </View>
-        ) : null}
-
-        {/* Serene "Rest for Now" Anti-Doomscroll Closing Screen */}
-        {resting ? (
-          <View style={styles.restOverlay}>
-            <LinearGradient
-              colors={['#14100C', '#0C0A08', '#17120D']}
-              style={StyleSheet.absoluteFill}
-            />
-            <Text style={styles.restHebrew}>שָׁלוֹם</Text>
-            <Text style={styles.restTitle}>Go in peace.</Text>
-            <Text style={styles.restSubtitle}>
-              You paused with Scripture and beauty instead of noise. Put your phone down lightly
-              whenever you are ready.
-            </Text>
-            <Text style={styles.restVerse}>
-              “The LORD bless thee, and keep thee: the LORD make his face shine upon thee, and be
-              gracious unto thee.”
-            </Text>
-            <Text style={styles.restRef}>NUMBERS 6:24–25 · KJV</Text>
-
-            <Pressable
-              onPress={() => setResting(false)}
-              style={styles.returnBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Return to Selah feed"
-            >
-              <Text style={styles.returnBtnText}>Return to Selah</Text>
-            </Pressable>
           </View>
         ) : null}
       </View>
@@ -670,64 +619,6 @@ const styles = StyleSheet.create({
   toastText: {
     fontFamily: FONTS.sansMedium,
     fontSize: 12,
-    color: COLORS.goldBright,
-  },
-  restOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.xl,
-    gap: 14,
-  },
-  restHebrew: {
-    fontFamily: FONTS.displayBold,
-    fontSize: 44,
-    color: COLORS.goldBright,
-  },
-  restTitle: {
-    fontFamily: FONTS.display,
-    fontSize: 36,
-    color: COLORS.ink,
-  },
-  restSubtitle: {
-    fontFamily: FONTS.sans,
-    fontSize: 14,
-    lineHeight: 21,
-    color: COLORS.inkMuted,
-    textAlign: 'center',
-    maxWidth: 320,
-  },
-  restVerse: {
-    fontFamily: FONTS.serifItalic,
-    fontSize: 19,
-    lineHeight: 28,
-    color: COLORS.inkSoft,
-    textAlign: 'center',
-    marginTop: 10,
-  },
-  restRef: {
-    fontFamily: FONTS.sansSemi,
-    fontSize: 10.5,
-    letterSpacing: 1.6,
-    color: COLORS.gold,
-  },
-  returnBtn: {
-    marginTop: 22,
-    paddingHorizontal: 22,
-    paddingVertical: 11,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    borderColor: COLORS.borderStrong,
-    backgroundColor: 'rgba(214, 174, 94, 0.12)',
-  },
-  returnBtnText: {
-    fontFamily: FONTS.sansMedium,
-    fontSize: 13,
     color: COLORS.goldBright,
   },
 });

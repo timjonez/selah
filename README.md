@@ -4,9 +4,8 @@ A calm, anti-doomscroll mobile app (React Native + Expo) pairing **classical sac
 
 ## Features
 
-- **Full-Screen Vertical Snap Feed with Gentle Stopping Points**
-  - Curated 6-card mini-arcs mixing **Sacred Art Plates**, **Cross-Reference Constellations**, **Hebrew/Greek Word Spotlights**, **Poetic & Chiastic Structures**, and **Canonical Timelines**.
-  - Every arc lands on a **Selah Pause Card** with a toggleable breathing guide and an honest *"Rest for now"* stillness screen instead of endless algorithmic capture.
+- **Full-Screen Vertical Snap Feed**
+  - Curated stream interleaving **Sacred Art Plates**, **Cross-Reference Constellations**, **Hebrew/Greek Word Spotlights**, **Poetic & Chiastic Structures**, and **Canonical Timelines**.
 - **22 Bundled Classical Sacred Masterpieces + Met Museum Discovery**
   - Includes public-domain paintings, wood engravings, and illuminated manuscripts (Rembrandt, Gustave Doré, Caravaggio, Vermeer, Fra Angelico, William Blake, James Tissot, El Greco, Rubens, Book of Kells, Lindisfarne Gospels) bundled offline in `assets/art/`.
   - Expand anytime with live public-domain works from **The Metropolitan Museum of Art Open Access API** cached via `expo-image`.
